@@ -21,12 +21,18 @@ public static class Seeder
         if (await db.Products.AnyAsync()) return;
 
         var rnd = new Random(42);
-        var now = (today ?? DateTime.UtcNow).Date;
+        var clock = today ?? DateTime.UtcNow;
+        var now = clock.Date;
 
         var categories = new[] { "Laptops", "Monitors", "Accessories", "Networking", "Storage", "Printers" }
             .Select(n => new Category { Name = n }).ToList();
         db.Categories.AddRange(categories);
 
+        var singular = new Dictionary<string, string>
+        {
+            ["Laptops"] = "Laptop", ["Monitors"] = "Monitor", ["Accessories"] = "Accessory",
+            ["Networking"] = "Router", ["Storage"] = "SSD", ["Printers"] = "Printer",
+        };
         string[] adjectives = { "Pro", "Air", "Max", "Lite", "Plus", "Ultra", "Core", "Edge" };
         var products = new List<Product>();
         for (int i = 1; i <= 120; i++)
@@ -35,7 +41,7 @@ public static class Seeder
             products.Add(new Product
             {
                 Sku = $"SKU-{1000 + i}",
-                Name = $"{cat.Name.TrimEnd('s')} {adjectives[rnd.Next(adjectives.Length)]} {rnd.Next(100, 999)}",
+                Name = $"{singular[cat.Name]} {adjectives[rnd.Next(adjectives.Length)]} {rnd.Next(100, 999)}",
                 Category = cat,
                 UnitPrice = Math.Round((decimal)(rnd.NextDouble() * 900 + 15), 2),
                 StockQuantity = rnd.Next(0, 400),
@@ -67,6 +73,7 @@ public static class Seeder
         for (int i = 1; i <= 2400; i++)
         {
             var date = now.AddDays(-rnd.Next(0, 365)).AddMinutes(rnd.Next(0, 1440));
+            if (date > clock) date = date.AddDays(-1); // no orders later than "now" today
             var ageDays = (now - date.Date).TotalDays;
             var status = ageDays switch
             {
@@ -92,17 +99,40 @@ public static class Seeder
         }
         db.Orders.AddRange(orders);
 
-        string[] actions = { "Login", "Update", "Create", "Export" };
+        // A believable two weeks of audit history, in the same shape the API writes.
+        string[] staff = { "admin@opsdesk.demo", "manager@opsdesk.demo" };
+        string[] flow = { "Pending", "Processing", "Shipped", "Delivered" };
+        string[] formats = { "xlsx", "pdf", "zip" };
+        // Recent orders that have moved on from Pending, so each log line matches the order's current status.
+        var recent = orders.Where(o => (now - o.OrderDate.Date).TotalDays < 10 && o.Status is OrderStatus.Processing or OrderStatus.Shipped).ToList();
         for (int i = 0; i < 40; i++)
         {
-            db.AuditEntries.Add(new AuditEntry
+            var who = staff[rnd.Next(staff.Length)];
+            var entry = new AuditEntry { Timestamp = now.AddMinutes(-rnd.Next(30, 60 * 24 * 14)), UserName = who };
+            switch (rnd.Next(5))
             {
-                Timestamp = now.AddHours(-rnd.Next(1, 24 * 14)),
-                UserName = new[] { "admin@opsdesk.demo", "manager@opsdesk.demo" }[rnd.Next(2)],
-                Action = actions[rnd.Next(actions.Length)],
-                EntityType = new[] { "Order", "Product", "Report", "User" }[rnd.Next(4)],
-                EntityId = rnd.Next(1, 2400).ToString(),
-            });
+                case 0:
+                    entry.Action = "Login"; entry.EntityType = "User"; entry.EntityId = who;
+                    break;
+                case 1:
+                case 2:
+                    var order = recent[rnd.Next(recent.Count)];
+                    var step = Array.IndexOf(flow, order.Status.ToString());
+                    entry.Action = "Update"; entry.EntityType = "Order"; entry.EntityId = order.OrderNumber;
+                    entry.Details = $"Status {flow[step - 1]} -> {flow[step]}";
+                    break;
+                case 3:
+                    var p = products[rnd.Next(products.Count)];
+                    var added = rnd.Next(20, 120);
+                    entry.Action = "Update"; entry.EntityType = "Product"; entry.EntityId = p.Sku;
+                    entry.Details = $"Price {p.UnitPrice} -> {p.UnitPrice}, stock {p.StockQuantity} -> {p.StockQuantity + added}";
+                    break;
+                default:
+                    entry.Action = "Export"; entry.EntityType = "Report"; entry.EntityId = "sales-by-category";
+                    entry.Details = formats[rnd.Next(formats.Length)];
+                    break;
+            }
+            db.AuditEntries.Add(entry);
         }
         await db.SaveChangesAsync();
     }
