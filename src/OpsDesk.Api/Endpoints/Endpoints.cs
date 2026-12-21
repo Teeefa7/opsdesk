@@ -22,7 +22,7 @@ public static class AuthEndpoints
             var user = await users.FindByEmailAsync(req.Email);
             if (user is null || !await users.CheckPasswordAsync(user, req.Password)) return Results.Unauthorized();
             var roles = await users.GetRolesAsync(user);
-            db.AuditEntries.Add(new AuditEntry { Timestamp = DateTime.UtcNow, UserName = user.Email!, Action = "Login", EntityType = "User", EntityId = user.Id });
+            db.AuditEntries.Add(new AuditEntry { Timestamp = DateTime.UtcNow, UserName = user.Email!, Action = "Login", EntityType = "User", EntityId = user.Email! });
             await db.SaveChangesAsync();
             return Results.Ok(new LoginResponse(tokens.Create(user, roles), user.Email!, user.FullName, roles));
         }).WithTags("Auth").AllowAnonymous();
