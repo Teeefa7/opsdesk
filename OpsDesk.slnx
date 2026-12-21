@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OpsDesk.Api/OpsDesk.Api.csproj" />
+    <Project Path="src/OpsDesk.Domain/OpsDesk.Domain.csproj" />
+    <Project Path="src/OpsDesk.Infrastructure/OpsDesk.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OpsDesk.Tests/OpsDesk.Tests.csproj" />
+  </Folder>
+</Solution>
