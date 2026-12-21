@@ -4,7 +4,7 @@ A back office for a small distribution company: orders, products and stock, user
 
 Built with **ASP.NET Core (.NET 10 LTS)**, **Angular 22**, **SQL Server** (or SQLite for a zero-setup demo), **Entity Framework Core**, **Dapper**, **JWT + ASP.NET Core Identity**, **Tailwind CSS**, **Chart.js**, **ClosedXML**, **PDFsharp** and **xUnit**.
 
-![Generated PDF sales report](docs/screenshots/10-pdf-report.png)
+![OpsDesk dashboard](docs/screenshots/02-dashboard.png)
 
 Sample outputs: [Excel report](docs/sample-sales-report.xlsx) and [PDF report](docs/sample-sales-report.pdf).
 
@@ -67,7 +67,14 @@ tools/screenshots           Playwright script that captures the portfolio screen
 
 ## Screenshots
 
-Run the app, then from `tools/screenshots`: `npm i playwright && npx playwright install chromium && node take-screenshots.mjs`. Images land in `docs/screenshots/`.
+| | |
+| --- | --- |
+| ![Orders grid](docs/screenshots/03-orders-grid.png) Orders with server-side paging, filters and sorting | ![Order detail](docs/screenshots/04-order-detail.png) Order detail with status change (audited) |
+| ![Low stock](docs/screenshots/05-products-low-stock.png) Products at or below their reorder level | ![Reports](docs/screenshots/06-reports.png) Sales by category, export to Excel, PDF or ZIP |
+| ![Users and roles](docs/screenshots/07-users-roles.png) Admin, Manager and Viewer roles | ![Audit log](docs/screenshots/08-audit-log.png) Audit log: who changed what, and when |
+| ![PDF report](docs/screenshots/10-pdf-report.png) Generated PDF report | ![Swagger](docs/screenshots/09-swagger.png) Documented REST API (Swagger) |
+
+To capture them again, run the app, then from `tools/screenshots`: `npm i playwright && npx playwright install chromium && node take-screenshots.mjs`. Images land in `docs/screenshots/`.
 
 All data is generated. No real customer data is used.
 
